@@ -1361,15 +1361,19 @@ FINAL REMINDER — OUTPUT LANGUAGE = ${langName.toUpperCase()}. The source finan
       if (!res1.ok) { const e = await res1.json(); throw new Error(e.error?.message || "Erro na análise"); }
       let data1 = await res1.json();
       let analiseTexto = (data1.content || []).map(b => b.text || "").join("\n");
-      /* Segurança: se a análise vier vazia/curta (por ex. resposta só com blocos sem texto), tenta mais uma vez */
-      if (analiseTexto.trim().length < 400) {
-        console.warn("[analyze] análise vazia/curta, a repetir", data1.stop_reason, (data1.content || []).map(b => b.type));
+      /* Segurança: a análise tem de ser um texto completo. Se vier vazia, curta ou a queixar-se de
+         "texto truncado / não fornecido", repete (até 2 vezes) com mais margem de resposta. */
+      const analiseFraca = (tx) => tx.trim().length < 2500 || /truncad|não foi fornecid|nao foi fornecid|not provided|truncated|text.{0,20}not available/i.test(tx.slice(0, 3000));
+      console.info("[analyze] res1", analiseTexto.length, "chars; stop_reason:", data1.stop_reason, "; usage:", data1.usage);
+      for (let tentativa = 1; tentativa <= 2 && analiseFraca(analiseTexto); tentativa++) {
+        console.warn("[analyze] análise fraca, tentativa", tentativa, analiseTexto.slice(0, 300), data1.stop_reason, (data1.content || []).map(b => b.type));
         res1 = await callRes1(12000);
         if (!res1.ok) { const e = await res1.json(); throw new Error(e.error?.message || "Erro na análise"); }
         data1 = await res1.json();
         analiseTexto = (data1.content || []).map(b => b.text || "").join("\n");
-        if (analiseTexto.trim().length < 400) { console.error("[analyze] análise continua vazia", data1); throw new Error("A análise não devolveu texto. Tente novamente."); }
+        console.info("[analyze] res1 retry", analiseTexto.length, "chars; stop_reason:", data1.stop_reason);
       }
+      if (analiseTexto.trim().length < 400) { console.error("[analyze] análise continua vazia", data1); throw new Error("A análise não devolveu texto. Tente novamente."); }
 
       setProgress(75); setStatusMsg(t("tool.status.structuring"));
       const yearsFiltered = years.filter(yr => Object.keys(files).some(k => k.startsWith(yr)));
