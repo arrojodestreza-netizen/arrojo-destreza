@@ -680,15 +680,26 @@ const valClamp = (v, lo, hi, d) => { const n = Number(v); return isFinite(n) ? M
 /* Cálculo determinístico da avaliação. A IA só propõe os pressupostos (A). */
 function computeValuation(result, A) {
   if (!result || !A) return null;
-  const anos = [...(result.anos || [])].sort();
-  const last = anos[anos.length - 1];
+  const anos = [...(result.anos || [])].map(String).sort();
   const f = result.financeiros || {};
-  const rev0 = Number(f.volume_negocios?.[last]);
-  const ebitda0 = Number(f.ebitda?.[last]);
-  const eq0 = Number(f.capital_proprio?.[last]);
-  const debt = Math.max(0, Number(f.divida_financeira?.[last]) || 0);
-  const cash = Math.max(0, Number(f.caixa?.[last]) || 0);
-  if (!isFinite(rev0) || rev0 <= 0) return null;
+  /* número tolerante: aceita 1234.5, "1234.5", "1 234,5 €", "1.234.567" */
+  const num = (v) => {
+    if (typeof v === "number") return v;
+    if (typeof v !== "string") return NaN;
+    let t = v.replace(/[^\d,.\-]/g, "");
+    if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+    else t = t.replace(/,/g, "");
+    if ((t.match(/\./g) || []).length > 1) t = t.replace(/\./g, "");
+    return Number(t);
+  };
+  /* usa o ano mais recente que tenha volume de negócios válido */
+  const last = [...anos].reverse().find(y => { const r = num(f.volume_negocios?.[y]); return isFinite(r) && r > 0; });
+  if (last == null) return null;
+  const rev0 = num(f.volume_negocios?.[last]);
+  const ebitda0 = num(f.ebitda?.[last]);
+  const eq0 = num(f.capital_proprio?.[last]);
+  const debt = Math.max(0, num(f.divida_financeira?.[last]) || 0);
+  const cash = Math.max(0, num(f.caixa?.[last]) || 0);
 
   const tri = (o, dMin, dMid, dMax, lo, hi) => ({
     min: valClamp(o?.min, lo, hi, dMin), central: valClamp(o?.central, lo, hi, dMid), max: valClamp(o?.max, lo, hi, dMax),
@@ -1441,9 +1452,9 @@ FINAL REMINDER — OUTPUT LANGUAGE = ${langName.toUpperCase()}. The source finan
       const rawTxt = data.content.map(b => b.text || "").join("\n");
       const A = parseAnalysis(rawTxt);
       if (!A || A._fallback) { console.error("[valuation] JSON inválido:", rawTxt); throw new Error("json inválido"); }
-      if (computeValuation(result, A) == null) { console.error("[valuation] sem volume de negócios válido", result.financeiros, A); throw new Error("sem volume de negócios no último ano"); }
+      if (computeValuation(result, A) == null) { console.error("[valuation] sem volume de negócios válido", result.financeiros, A); throw new Error("sem volume de negócios: " + JSON.stringify(result.financeiros?.volume_negocios) + " anos=" + JSON.stringify(result.anos)); }
       setValuation(A);
-    } catch (e) { console.error("[valuation]", e); setValErrMsg(String(e?.message || e).slice(0, 160)); setValError(true); }
+    } catch (e) { console.error("[valuation]", e); setValErrMsg(String(e?.message || e).slice(0, 300)); setValError(true); }
     finally { setValLoading(false); }
   };
 
