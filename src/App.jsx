@@ -743,7 +743,7 @@ function computeValuation(result, A) {
   return { P, last, debt, cash, rev0, ebitda0, metodos, range, sens, waccs, gs, nYears: anos.length };
 }
 
-function ValuationSection({ result, A, loading, error, onRetry, lang }) {
+function ValuationSection({ result, A, loading, error, errMsg, onRetry, lang }) {
   const T = valTxt(lang);
   const loc = (lang || "pt").slice(0, 2) === "pt" ? "pt-PT" : (lang || "en");
   const V = useMemo(() => computeValuation(result, A), [result, A]);
@@ -777,7 +777,7 @@ function ValuationSection({ result, A, loading, error, onRetry, lang }) {
       {loading && <p style={{ fontFamily: F.body, fontSize: "15px", color: C.fog, fontStyle: "italic" }}>{T.loading}</p>}
       {!loading && (error || (A && !V)) && (
         <div style={{ fontFamily: F.body, fontSize: "14px", color: C.danger }}>
-          {T.error} <button onClick={onRetry} style={{ marginLeft: "10px", padding: "6px 14px", background: C.gold, border: "none", borderRadius: "5px", color: C.white, cursor: "pointer", fontFamily: F.body, fontSize: "13px" }}>{T.retry}</button>
+          {T.error}{errMsg ? <span style={{ display: "block", fontSize: "11px", color: C.fog, marginTop: "4px" }}>({errMsg})</span> : null} <button onClick={onRetry} style={{ marginLeft: "10px", padding: "6px 14px", background: C.gold, border: "none", borderRadius: "5px", color: C.white, cursor: "pointer", fontFamily: F.body, fontSize: "13px" }}>{T.retry}</button>
         </div>
       )}
 
@@ -1278,6 +1278,7 @@ export default function App() {
   const [valuation, setValuation] = useState(null);
   const [valLoading, setValLoading] = useState(false);
   const [valError, setValError] = useState(false);
+  const [valErrMsg, setValErrMsg] = useState("");
   const valStartedRef = useRef(false);
   const [showPaywall, setShowPaywall] = useState(false);
   const [showDemo, setShowDemo] = useState(false);
@@ -1432,12 +1433,17 @@ FINAL REMINDER — OUTPUT LANGUAGE = ${langName.toUpperCase()}. The source finan
       });
       const schema = `{"wacc":10,"g":1.5,"cresc":[5,5,4,3,3],"margem_ebitda_alvo":12,"capex_pct":3,"da_pct":3,"nwc_pct":10,"imposto":21,"mult_ebitda":{"min":4,"central":5.5,"max":7},"mult_vendas":{"min":0.4,"central":0.6,"max":0.8},"ajuste_patrimonial_pct":0,"pesos":{"multiplos":40,"dcf":40,"patrimonial":20},"justificacoes":{"wacc":"...","g":"...","cresc":"...","margem":"...","capex":"...","multiplos":"...","patrimonial":"...","pesos":"..."},"resumo":"...","riscos":["...","..."]}`;
       const res = await fetch(WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "analyze", payload: { model: "claude-sonnet-5-5", max_tokens: 2500, system: `You are a senior company valuation analyst for Portuguese SMEs. You write exclusively in ${langName}: every text value in your JSON (justificacoes, resumo, riscos) must be in ${langName}. Respond ONLY with valid JSON, no markdown, no code blocks. The response starts with { and ends with }.`, messages: [{ role: "user", content: `Propose valuation assumptions for this Portuguese company based on its financial data (amounts in euros). Numbers must be plain numbers (percentages as numbers, e.g. 10 for 10%). Be realistic and conservative for a small, non-listed company (apply a size/illiquidity discount to multiples and a risk premium to WACC). "cresc" = expected sales growth in % for each of the next 5 years. "pesos" are method weights summing to 100: give less weight to the DCF when the history is short or results are volatile, and more weight to net asset value when profitability is weak. Each justification must be one or two sentences explaining WHY, referring to the company's data. "resumo" = 3-4 sentences summarising the valuation view and its main sensitivities. "riscos" = 3-5 short key risk factors for the valuation.\n\nCOMPANY DATA:\n${dados}\n\nJSON STRUCTURE (example values, replace them):\n${schema}` }] } }) });
-      if (!res.ok) throw new Error("val");
-      const data = await res.json();
-      const A = parseAnalysis(data.content.map(b => b.text || "").join("\n"));
-      if (!A || A._fallback || computeValuation(result, A) == null) throw new Error("val-parse");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !Array.isArray(data.content)) {
+        console.error("[valuation] HTTP/API error", res.status, data);
+        throw new Error("api: " + (data?.error?.message || res.status));
+      }
+      const rawTxt = data.content.map(b => b.text || "").join("\n");
+      const A = parseAnalysis(rawTxt);
+      if (!A || A._fallback) { console.error("[valuation] JSON inválido:", rawTxt); throw new Error("json inválido"); }
+      if (computeValuation(result, A) == null) { console.error("[valuation] sem volume de negócios válido", result.financeiros, A); throw new Error("sem volume de negócios no último ano"); }
       setValuation(A);
-    } catch (_) { setValError(true); }
+    } catch (e) { console.error("[valuation]", e); setValErrMsg(String(e?.message || e).slice(0, 160)); setValError(true); }
     finally { setValLoading(false); }
   };
 
@@ -1859,7 +1865,7 @@ FINAL REMINDER — OUTPUT LANGUAGE = ${langName.toUpperCase()}. The source finan
                   </ReportSection>
                 )}
                 {paidPlan === "valuation" && (
-                  <ValuationSection result={R} A={valuation} loading={valLoading} error={valError} lang={i18nInst.language}
+                  <ValuationSection result={R} A={valuation} loading={valLoading} error={valError} errMsg={valErrMsg} lang={i18nInst.language}
                     onRetry={() => { setValError(false); runValuation(); }} />
                 )}
               </>) : (
