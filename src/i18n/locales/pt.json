@@ -271,7 +271,7 @@
     "tc": {
       "s01": {
         "title": "Identificação do Prestador",
-        "body": "O serviço YourCFO, acessível em yourcfo.app, é operado por Arrojo & Destreza Lda., NIF 517 674 670, Rua do Matim, 130, 4450-736 Matosinhos, Portugal. E-mail: info@yourcfo.app"
+        "body": "O serviço YourCFO, acessível em yourcfo.fyi, é operado por Arrojo & Destreza Lda., NIF 517 674 670, Rua do Matim, 130, 4450-736 Matosinhos, Portugal. E-mail: arrojo.destreza@gmail.com"
       },
       "s02": {
         "title": "Objecto e Âmbito",
@@ -287,7 +287,7 @@
       },
       "s05": {
         "title": "Política de Reembolsos",
-        "body": "Não são efectuados reembolsos após a entrega do relatório, dado que o serviço é prestado de forma imediata e integral no momento do pagamento, salvo erro imputável à Arrojo & Destreza Lda. ou falha técnica comprovada. Reclamações: info@yourcfo.app, no prazo de 48 horas."
+        "body": "Não são efectuados reembolsos após a entrega do relatório, dado que o serviço é prestado de forma imediata e integral no momento do pagamento, salvo erro imputável à Arrojo & Destreza Lda. ou falha técnica comprovada. Reclamações: arrojo.destreza@gmail.com, no prazo de 48 horas."
       },
       "s06": {
         "title": "Natureza e Limitações da Análise",
@@ -307,13 +307,13 @@
       },
       "s10": {
         "title": "Alterações aos Termos",
-        "body": "A Arrojo & Destreza Lda. reserva-se o direito de actualizar estes Termos a qualquer momento. As alterações entram em vigor na data da sua publicação em yourcfo.app."
+        "body": "A Arrojo & Destreza Lda. reserva-se o direito de actualizar estes Termos a qualquer momento. As alterações entram em vigor na data da sua publicação em yourcfo.fyi."
       }
     },
     "pp": {
       "s01": {
         "title": "Responsável pelo Tratamento",
-        "body": "Arrojo & Destreza Lda., NIF 517 674 670, Rua do Matim, 130, 4450-736 Matosinhos, Portugal. E-mail: info@yourcfo.app"
+        "body": "Arrojo & Destreza Lda., NIF 517 674 670, Rua do Matim, 130, 4450-736 Matosinhos, Portugal. E-mail: arrojo.destreza@gmail.com"
       },
       "s02": {
         "title": "Dados Recolhidos",
@@ -337,7 +337,7 @@
       },
       "s07": {
         "title": "Direitos do Titular",
-        "body": "Direitos de acesso, rectificação, apagamento, limitação, portabilidade e oposição. Contacte info@yourcfo.app (resposta em 30 dias). Reclamações à CNPD: cnpd.pt."
+        "body": "Direitos de acesso, rectificação, apagamento, limitação, portabilidade e oposição. Contacte arrojo.destreza@gmail.com (resposta em 30 dias). Reclamações à CNPD: cnpd.pt."
       },
       "s08": {
         "title": "Segurança",
@@ -345,7 +345,7 @@
       },
       "s09": {
         "title": "Contacto",
-        "body": "info@yourcfo.app · Rua do Matim, 130, 4450-736 Matosinhos, Portugal. Resposta garantida em 30 dias úteis."
+        "body": "arrojo.destreza@gmail.com · Rua do Matim, 130, 4450-736 Matosinhos, Portugal. Resposta garantida em 30 dias úteis."
       }
     }
   }

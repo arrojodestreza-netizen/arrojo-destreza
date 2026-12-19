@@ -375,7 +375,9 @@ function PaywallModal({ onClose, onPay, companyName, nYears = 0 }) {
         const intentResp = await fetch(WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "create_payment", amount: 0, currency: "eur", description: `${selectedPlan.label} — ${companyName}`, plan, cliente_nome: form.name, cliente_email: form.email, cliente_nif: form.nif, cliente_morada: form.morada, cliente_codigopostal: form.codigopostal, cliente_localidade: form.localidade, couponId: couponData?.couponId }) });
         const intentData = await intentResp.json();
         if (intentData.free || intentData.status === "succeeded") {
-          notificarFatura("card", selectedPlan, form, companyName);
+          /* modo interno (cupão guardado neste PC): não gera aviso de faturação */
+          const isInternal = !!internalCode && couponCode.trim() === internalCode && couponStatus === "valid";
+          if (!isInternal) notificarFatura("card", selectedPlan, form, companyName);
           setStep("success");
           setTimeout(() => { onPay(plan); onClose(); }, 2500);
         } else {
