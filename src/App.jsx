@@ -1386,7 +1386,8 @@ FINAL REMINDER — OUTPUT LANGUAGE = ${langName.toUpperCase()}. The source finan
          (por ex. em microentidades, onde a linha chama-se "Vendas e serviços prestados"
          e não "Volume de negócios"). Só corre se faltar algum valor-chave. */
       if (parsed && !parsed._fallback) {
-        const FKEYS = ["volume_negocios", "resultado_liquido", "ebitda", "total_ativo", "capital_proprio", "divida_financeira", "caixa"];
+        const FKEYS = ["volume_negocios", "resultado_liquido", "ebitda", "total_ativo", "capital_proprio", "divida_financeira", "caixa", "ativo_corrente", "passivo_corrente", "inventarios"];
+        const CHECK = ["volume_negocios", "resultado_liquido", "ebitda", "total_ativo", "capital_proprio"];
         const toNum = (v) => {
           if (typeof v === "number") return v;
           if (typeof v !== "string") return NaN;
@@ -1397,13 +1398,13 @@ FINAL REMINDER — OUTPUT LANGUAGE = ${langName.toUpperCase()}. The source finan
           return Number(t2);
         };
         const fin0 = parsed.financeiros || {};
-        const missing = yearsFiltered.some(y => { const v = toNum(fin0.volume_negocios?.[y]); return !isFinite(v) || v <= 0; });
+        const missing = CHECK.some(k => yearsFiltered.some(y => { const v = toNum(fin0[k]?.[y]); return !isFinite(v) || v === 0; }));
         if (missing) {
           try {
             setStatusMsg(t("tool.status.structuring"));
             const docsOnly = content.filter(b => b.type === "document" || (b.type === "text" && String(b.text).startsWith("[Documento:")));
             const exStruct = `{${FKEYS.map(k => `"${k}":{${yearsFiltered.map(y => `"${y}":0`).join(",")}}`).join(",")}}`;
-            const rx = await fetch(WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "analyze", payload: { model: "claude-sonnet-5-5", max_tokens: 1500, system: "You extract figures from Portuguese financial statements (SNC / NCRF, including micro-entities). Respond ONLY with valid JSON, no markdown, no comments. Starts with { and ends with }.", messages: [{ role: "user", content: [...docsOnly, { type: "text", text: `Extract, for each of these years: ${yearsFiltered.join(", ")}, the figures below IN EUROS as plain numbers (no symbols, no thousands separators, decimal point, negative values with a minus sign). Use the column of each year; if a year only appears as the comparative column of another year's document, use that column.\n\nMapping of items (the line names vary):\n- volume_negocios = "Volume de negócios", or "Vendas e serviços prestados" (micro-entities / "Demonstração dos resultados por naturezas"). Do NOT include subsidies or other income.\n- resultado_liquido = "Resultado líquido do período".\n- ebitda = "Resultado antes de depreciações, gastos de financiamento e impostos (EBITDA)"; if absent, operating result + depreciation/amortisation.\n- total_ativo = "Total do activo/ativo".\n- capital_proprio = "Total do capital próprio".\n- divida_financeira = "Financiamentos obtidos" (current + non-current) plus other financial debt (loans, leasing); 0 if none.\n- caixa = "Caixa e depósitos bancários".\nUse 0 only when the document really shows 0 for that item; use null if the year is not in any document.\n\nJSON STRUCTURE:\n${exStruct}` }] }] } }) });
+            const rx = await fetch(WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "analyze", payload: { model: "claude-sonnet-5-5", max_tokens: 1500, system: "You extract figures from Portuguese financial statements (SNC / NCRF, including micro-entities). Respond ONLY with valid JSON, no markdown, no comments. Starts with { and ends with }.", messages: [{ role: "user", content: [...docsOnly, { type: "text", text: `Extract, for each of these years: ${yearsFiltered.join(", ")}, the figures below IN EUROS as plain numbers (no symbols, no thousands separators, decimal point, negative values with a minus sign). Use the column of each year; if a year only appears as the comparative column of another year's document, use that column.\n\nMapping of items (the line names vary):\n- volume_negocios = "Volume de negócios", or "Vendas e serviços prestados" (micro-entities / "Demonstração dos resultados por naturezas"). Do NOT include subsidies or other income.\n- resultado_liquido = "Resultado líquido do período".\n- ebitda = "Resultado antes de depreciações, gastos de financiamento e impostos (EBITDA)"; if absent, operating result + depreciation/amortisation.\n- total_ativo = "Total do activo/ativo".\n- capital_proprio = "Total do capital próprio".\n- divida_financeira = "Financiamentos obtidos" (current + non-current) plus other financial debt (loans, leasing); 0 if none.\n- caixa = "Caixa e depósitos bancários".\n- ativo_corrente = "Activo/Ativo corrente" total; passivo_corrente = "Passivo corrente" total; inventarios = "Inventários" (0 if none).\nUse 0 only when the document really shows 0 for that item; use null if the year is not in any document.\n\nJSON STRUCTURE:\n${exStruct}` }] }] } }) });
             if (rx.ok) {
               const dx = await rx.json();
               const X = parseAnalysis((dx.content || []).map(b => b.text || "").join("\n"));
@@ -1422,6 +1423,30 @@ FINAL REMINDER — OUTPUT LANGUAGE = ${langName.toUpperCase()}. The source finan
             } else { console.warn("[extract] falhou", rx.status); }
           } catch (e) { console.warn("[extract]", e); }
         }
+
+        /* Indicadores calculados em código a partir dos valores extraídos — só preenche
+           indicadores em falta ou a 0 (o modelo deixa-os por vezes a 0). */
+        try {
+          const F = parsed.financeiros || {};
+          parsed.indicadores = parsed.indicadores || {};
+          const put = (key, y, val) => {
+            if (!isFinite(val)) return;
+            parsed.indicadores[key] = parsed.indicadores[key] || {};
+            const cur = toNum(parsed.indicadores[key][y]);
+            if (!isFinite(cur) || cur === 0) parsed.indicadores[key][y] = Math.round(val * 100) / 100;
+          };
+          for (const y of yearsFiltered) {
+            const g = (k) => toNum(F[k]?.[y]);
+            const rev = g("volume_negocios"), rl = g("resultado_liquido"), eb = g("ebitda"), at = g("total_ativo"), cp = g("capital_proprio");
+            const ac = g("ativo_corrente"), pc = g("passivo_corrente"), inv = g("inventarios") || 0;
+            if (at > 0 && isFinite(cp)) put("autonomia_financeira", y, cp / at * 100);
+            if (cp > 0 && isFinite(rl)) put("roe", y, rl / cp * 100);
+            if (at > 0 && isFinite(rl)) put("roa", y, rl / at * 100);
+            if (rev > 0 && isFinite(rl)) put("margem_liquida", y, rl / rev * 100);
+            if (rev > 0 && isFinite(eb)) put("margem_ebitda", y, eb / rev * 100);
+            if (pc > 0 && isFinite(ac)) { put("liquidez_geral", y, ac / pc); put("liquidez_reduzida", y, (ac - inv) / pc); }
+          }
+        } catch (e) { console.warn("[indicadores]", e); }
       }
 
       /* BPstat — medianas reais do sector (Banco de Portugal). Falha silenciosa:
