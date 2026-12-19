@@ -2,6 +2,27 @@ import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useTranslation, I18nextProvider } from "react-i18next";
 import i18n from "./i18n/index.js";
 
+/* ─── MODO INTERNO + APP INSTALÁVEL (PWA) ───────────────────
+   • Abrir uma vez  https://yourcfo.fyi/?interno=CODIGO  guarda o código de 100% de desconto
+     SÓ neste computador (localStorage). O código nunca fica escrito no site nem no GitHub.
+   • No pagamento, o código guardado é aplicado automaticamente.
+   • Regista o manifest e o service worker para o site poder ser instalado como aplicação. */
+try {
+  const q = new URLSearchParams(window.location.search);
+  const c = q.get("interno");
+  if (c) {
+    localStorage.setItem("ycfo_interno", c.trim());
+    q.delete("interno");
+    window.history.replaceState({}, "", window.location.pathname + (q.toString() ? "?" + q.toString() : "") + window.location.hash);
+  }
+  if (q.get("interno_off") === "1") { localStorage.removeItem("ycfo_interno"); }
+  if (!document.querySelector('link[rel="manifest"]')) {
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = "/manifest.webmanifest"; document.head.appendChild(l);
+  }
+  if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); }); }
+} catch (_) {}
+const getInternalCode = () => { try { return localStorage.getItem("ycfo_interno") || ""; } catch (_) { return ""; } };
+
 /* ─── DESIGN TOKENS ─────────────────────────────────────── */
 const C = {
   ink:     "#0B0C0E",
@@ -284,6 +305,11 @@ function PaywallModal({ onClose, onPay, companyName, nYears = 0 }) {
   }, [step, payMethod]);
 
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
+
+  /* Modo interno: se este computador tem o código guardado, aplica-o automaticamente */
+  const internalCode = getInternalCode();
+  useEffect(() => { if (internalCode) setCouponCode(internalCode); }, []);
+  useEffect(() => { if (internalCode && couponCode === internalCode && couponStatus === null) validateCoupon(); }, [couponCode]);
 
   const validateCoupon = async () => {
     if (!couponCode.trim()) return;
