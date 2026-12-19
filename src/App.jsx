@@ -1162,7 +1162,7 @@ function LegalPage({ onBack }) {
           <p style={{ color: "rgba(255,255,255,0.5)", fontFamily: F.body, fontSize: "14px", lineHeight: 1.8, margin: 0 }}>
             <strong style={{ color: C.white }}>Arrojo & Destreza Lda.</strong> · NIF 517 674 670<br />
             Rua do Matim, 130, 4450-736 Matosinhos, Portugal<br />
-            <a href="mailto:info@yourcfo.app" style={{ color: C.gold, textDecoration: "none" }}>info@yourcfo.app</a>
+            <a href="mailto:arrojo.destreza@gmail.com" style={{ color: C.gold, textDecoration: "none" }}>arrojo.destreza@gmail.com</a>
           </p>
         </div>
       </div>
@@ -1562,7 +1562,7 @@ FINAL REMINDER — OUTPUT LANGUAGE = ${langName.toUpperCase()}. The source finan
           <div className="nav-links">
             <span onClick={() => document.getElementById("servicos")?.scrollIntoView({ behavior: "smooth" })} style={{ fontSize: "13px", color: C.steel, cursor: "pointer", letterSpacing: "0.05em", fontFamily: F.body }}>{t("nav.services")}</span>
             <span onClick={() => document.getElementById("metodologia")?.scrollIntoView({ behavior: "smooth" })} style={{ fontSize: "13px", color: C.steel, cursor: "pointer", letterSpacing: "0.05em", fontFamily: F.body }}>{t("nav.methodology")}</span>
-            <a href="mailto:info@yourcfo.app" style={{ fontSize: "13px", color: C.steel, cursor: "pointer", letterSpacing: "0.05em", fontFamily: F.body, textDecoration: "none" }}>{t("nav.contact")}</a>
+            <a href="mailto:arrojo.destreza@gmail.com" style={{ fontSize: "13px", color: C.steel, cursor: "pointer", letterSpacing: "0.05em", fontFamily: F.body, textDecoration: "none" }}>{t("nav.contact")}</a>
             <LangSelector />
             <button onClick={() => setPage("tool")} style={{ padding: "9px 22px", background: C.gold, border: "none", borderRadius: "4px", color: C.white, fontFamily: F.display, fontSize: "15px", cursor: "pointer", letterSpacing: "0.06em" }}>{t("nav.startAnalysis")}</button>
           </div>
@@ -1578,7 +1578,7 @@ FINAL REMINDER — OUTPUT LANGUAGE = ${langName.toUpperCase()}. The source finan
           { label: t("nav.services"), action: () => { document.getElementById("servicos")?.scrollIntoView({ behavior: "smooth" }); setMobileMenu(false); } },
           { label: t("nav.methodology"), action: () => { document.getElementById("metodologia")?.scrollIntoView({ behavior: "smooth" }); setMobileMenu(false); } },
         ].map(item => (<span key={item.label} onClick={item.action} style={{ fontSize: "20px", fontFamily: F.display, color: C.ink, cursor: "pointer", letterSpacing: "0.06em" }}>{item.label}</span>))}
-        <a href="mailto:info@yourcfo.app" style={{ fontSize: "20px", fontFamily: F.display, color: C.ink, textDecoration: "none" }}>{t("nav.contact")}</a>
+        <a href="mailto:arrojo.destreza@gmail.com" style={{ fontSize: "20px", fontFamily: F.display, color: C.ink, textDecoration: "none" }}>{t("nav.contact")}</a>
         <button onClick={() => { setPage("tool"); setMobileMenu(false); }} style={{ padding: "14px 32px", background: C.gold, border: "none", borderRadius: "4px", color: C.white, fontFamily: F.display, fontSize: "18px", cursor: "pointer" }}>{t("nav.startAnalysis")}</button>
       </div>
 
@@ -1665,7 +1665,7 @@ FINAL REMINDER — OUTPUT LANGUAGE = ${langName.toUpperCase()}. The source finan
       <footer style={{ background: C.ink, color: "rgba(255,255,255,0.5)", padding: "40px 6vw", textAlign: "center" }}>
         <div style={{ fontFamily: F.display, fontSize: "22px", color: C.white, marginBottom: "6px" }}>YourCFO <span style={{ color: C.gold }}>·</span> Arrojo & Destreza</div>
         <div style={{ fontSize: "12px", letterSpacing: "0.15em", marginBottom: "16px" }}>{t("footer.tagline")}</div>
-        <a href="mailto:info@yourcfo.app" style={{ fontSize: "13px", color: C.gold, display: "block", marginBottom: "16px", textDecoration: "none", letterSpacing: "0.04em" }}>info@yourcfo.app</a>
+        <a href="mailto:arrojo.destreza@gmail.com" style={{ fontSize: "13px", color: C.gold, display: "block", marginBottom: "16px", textDecoration: "none", letterSpacing: "0.04em" }}>arrojo.destreza@gmail.com</a>
         <div style={{ fontSize: "12px", marginBottom: "12px" }}>{t("footer.rights")}</div>
         <a href="/legal.html" onClick={e => { e.preventDefault(); goLegal(); }} style={{ fontSize: "11px", color: C.fog, textDecoration: "none", letterSpacing: "0.08em", borderBottom: `1px solid ${C.fog}30`, paddingBottom: "2px", cursor: "pointer" }}>{t("footer.legal")}</a>
       </footer>
@@ -1805,7 +1805,7 @@ FINAL REMINDER — OUTPUT LANGUAGE = ${langName.toUpperCase()}. The source finan
             </div>
             {R.sumario?.destaques && (
               <div style={{ display: "flex", gap: "12px", marginTop: "28px", flexWrap: "wrap" }}>
-                {R.sumario.destaques.map((d, i) => (<div key={i} style={{ background: C.white, border: `1px solid ${C.line}`, borderRadius: "6px", padding: "10px 16px", fontSize: "13px", fontFamily: F.body, color: C.steel, flexShrink: 0 }}>{d}</div>))}
+                {R.sumario.destaques.map((d, i) => (<div key={i} style={{ background: C.white, border: `1px solid ${C.line}`, borderRadius: "6px", padding: "10px 16px", fontSize: "13px", fontFamily: F.body, color: C.steel, flexShrink: 1, maxWidth: "100%", boxSizing: "border-box", lineHeight: 1.5, whiteSpace: "normal", overflowWrap: "anywhere" }}>{d}</div>))}
               </div>
             )}
           </div>
