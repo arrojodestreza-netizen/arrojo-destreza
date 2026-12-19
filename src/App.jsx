@@ -1356,10 +1356,20 @@ DATA REQUIREMENT — somewhere in your analysis, explicitly state, for EVERY yea
 FINAL REMINDER — OUTPUT LANGUAGE = ${langName.toUpperCase()}. The source financial documents are written in Portuguese, but that is only the source data — it does NOT set your output language. Write 100% of your response in ${langName}: every heading, label, sentence and number description. Do not switch languages mid-response, even briefly.` });
 
       setProgress(60);
-      const res1 = await fetch(WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "analyze", payload: { model: "claude-sonnet-5-5", max_tokens: 4000, system: `You are an expert financial analyst who writes exclusively in ${langName}. CRITICAL INSTRUCTION: your ENTIRE response — every single word — must be in ${langName}. The attached financial documents are written in Portuguese, but that is only source data for you to analyze; you must never let their language leak into your own writing. If you notice yourself starting to write in Portuguese (or any language other than ${langName}), stop and continue in ${langName} instead. Do not mix languages within a sentence, a paragraph, or the response as a whole.`, messages: [{ role: "user", content }] } }) });
+      const callRes1 = (mt) => fetch(WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "analyze", payload: { model: "claude-sonnet-5-5", max_tokens: mt, system: `You are an expert financial analyst who writes exclusively in ${langName}. CRITICAL INSTRUCTION: your ENTIRE response — every single word — must be in ${langName}. The attached financial documents are written in Portuguese, but that is only source data for you to analyze; you must never let their language leak into your own writing. If you notice yourself starting to write in Portuguese (or any language other than ${langName}), stop and continue in ${langName} instead. Do not mix languages within a sentence, a paragraph, or the response as a whole.`, messages: [{ role: "user", content }] } }) });
+      let res1 = await callRes1(8000);
       if (!res1.ok) { const e = await res1.json(); throw new Error(e.error?.message || "Erro na análise"); }
-      const data1 = await res1.json();
-      const analiseTexto = data1.content.map(b => b.text || "").join("\n");
+      let data1 = await res1.json();
+      let analiseTexto = (data1.content || []).map(b => b.text || "").join("\n");
+      /* Segurança: se a análise vier vazia/curta (por ex. resposta só com blocos sem texto), tenta mais uma vez */
+      if (analiseTexto.trim().length < 400) {
+        console.warn("[analyze] análise vazia/curta, a repetir", data1.stop_reason, (data1.content || []).map(b => b.type));
+        res1 = await callRes1(12000);
+        if (!res1.ok) { const e = await res1.json(); throw new Error(e.error?.message || "Erro na análise"); }
+        data1 = await res1.json();
+        analiseTexto = (data1.content || []).map(b => b.text || "").join("\n");
+        if (analiseTexto.trim().length < 400) { console.error("[analyze] análise continua vazia", data1); throw new Error("A análise não devolveu texto. Tente novamente."); }
+      }
 
       setProgress(75); setStatusMsg(t("tool.status.structuring"));
       const yearsFiltered = years.filter(yr => Object.keys(files).some(k => k.startsWith(yr)));
