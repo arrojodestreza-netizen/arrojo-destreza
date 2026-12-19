@@ -1371,6 +1371,49 @@ FINAL REMINDER — OUTPUT LANGUAGE = ${langName.toUpperCase()}. The source finan
       const text = data2.content.map(b => b.text || "").join("\n");
       const parsed = parseAnalysis(text);
 
+      /* Extração dirigida dos valores financeiros diretamente dos documentos.
+         A conversão a partir do texto da análise deixa por vezes os valores a 0/vazio
+         (por ex. em microentidades, onde a linha chama-se "Vendas e serviços prestados"
+         e não "Volume de negócios"). Só corre se faltar algum valor-chave. */
+      if (parsed && !parsed._fallback) {
+        const FKEYS = ["volume_negocios", "resultado_liquido", "ebitda", "total_ativo", "capital_proprio", "divida_financeira", "caixa"];
+        const toNum = (v) => {
+          if (typeof v === "number") return v;
+          if (typeof v !== "string") return NaN;
+          let t2 = v.replace(/[^\d,.\-]/g, "");
+          if (/,\d{1,2}$/.test(t2)) t2 = t2.replace(/\./g, "").replace(",", ".");
+          else t2 = t2.replace(/,/g, "");
+          if ((t2.match(/\./g) || []).length > 1) t2 = t2.replace(/\./g, "");
+          return Number(t2);
+        };
+        const fin0 = parsed.financeiros || {};
+        const missing = yearsFiltered.some(y => { const v = toNum(fin0.volume_negocios?.[y]); return !isFinite(v) || v <= 0; });
+        if (missing) {
+          try {
+            setStatusMsg(t("tool.status.structuring"));
+            const docsOnly = content.filter(b => b.type === "document" || (b.type === "text" && String(b.text).startsWith("[Documento:")));
+            const exStruct = `{${FKEYS.map(k => `"${k}":{${yearsFiltered.map(y => `"${y}":0`).join(",")}}`).join(",")}}`;
+            const rx = await fetch(WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "analyze", payload: { model: "claude-sonnet-5-5", max_tokens: 1500, system: "You extract figures from Portuguese financial statements (SNC / NCRF, including micro-entities). Respond ONLY with valid JSON, no markdown, no comments. Starts with { and ends with }.", messages: [{ role: "user", content: [...docsOnly, { type: "text", text: `Extract, for each of these years: ${yearsFiltered.join(", ")}, the figures below IN EUROS as plain numbers (no symbols, no thousands separators, decimal point, negative values with a minus sign). Use the column of each year; if a year only appears as the comparative column of another year's document, use that column.\n\nMapping of items (the line names vary):\n- volume_negocios = "Volume de negócios", or "Vendas e serviços prestados" (micro-entities / "Demonstração dos resultados por naturezas"). Do NOT include subsidies or other income.\n- resultado_liquido = "Resultado líquido do período".\n- ebitda = "Resultado antes de depreciações, gastos de financiamento e impostos (EBITDA)"; if absent, operating result + depreciation/amortisation.\n- total_ativo = "Total do activo/ativo".\n- capital_proprio = "Total do capital próprio".\n- divida_financeira = "Financiamentos obtidos" (current + non-current) plus other financial debt (loans, leasing); 0 if none.\n- caixa = "Caixa e depósitos bancários".\nUse 0 only when the document really shows 0 for that item; use null if the year is not in any document.\n\nJSON STRUCTURE:\n${exStruct}` }] }] } }) });
+            if (rx.ok) {
+              const dx = await rx.json();
+              const X = parseAnalysis((dx.content || []).map(b => b.text || "").join("\n"));
+              if (X && !X._fallback) {
+                parsed.financeiros = parsed.financeiros || {};
+                for (const k of FKEYS) {
+                  parsed.financeiros[k] = parsed.financeiros[k] || {};
+                  for (const y of yearsFiltered) {
+                    const xv = toNum(X[k]?.[y]);
+                    const cur = toNum(parsed.financeiros[k][y]);
+                    /* só substitui valores em falta ou a zero; nunca apaga valores já lidos */
+                    if (isFinite(xv) && (!isFinite(cur) || cur === 0)) parsed.financeiros[k][y] = xv;
+                  }
+                }
+              }
+            } else { console.warn("[extract] falhou", rx.status); }
+          } catch (e) { console.warn("[extract]", e); }
+        }
+      }
+
       /* BPstat — medianas reais do sector (Banco de Portugal). Falha silenciosa:
          se o pedido falhar, mantém-se a tabela estimada pela IA. */
       if (cae && parsed && parsed.indicadores) {
