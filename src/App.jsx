@@ -1189,7 +1189,7 @@ function LegalPage({ onBack }) {
         <div style={{ background: C.ink, borderRadius: "8px", padding: "32px 36px", marginTop: "16px" }}>
           <p style={{ color: "rgba(255,255,255,0.5)", fontFamily: F.body, fontSize: "14px", lineHeight: 1.8, margin: 0 }}>
             <strong style={{ color: C.white }}>Arrojo & Destreza Lda.</strong> · NIF 517 674 670<br />
-            Rua do Matim, 130, 4450-736 Matosinhos, Portugal<br />
+            Rua do Matinho, 130, 4450-736 Matosinhos, Portugal<br />
             <a href="mailto:arrojo.destreza@gmail.com" style={{ color: C.gold, textDecoration: "none" }}>arrojo.destreza@gmail.com</a>
           </p>
         </div>
